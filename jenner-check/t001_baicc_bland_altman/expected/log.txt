@@ -1,0 +1,79 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* sample paired measurements from two assays, standing in for datafroma2assays */
+4          data datafroma2assays;
+5           input a1 a2;
+6           datalines;
+23         ;
+24         run;
+NOTE: DATA WORK.DATAFROMA2ASSAYS
+
+NOTE: Processing inline DATALINES (16 lines)
+
+NOTE: The data set WORK.DATAFROMA2ASSAYS has 16 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+25
+26         *Step 1. Pre-processing;
+27         *Here, datafroma2assays is your dataset that contains measurements obtained by two methods/assays, a1 and a2;
+28
+29         data diffhsum;
+30          set datafroma2assays;
+31          diff = a1-a2; *diference between assays;
+32          hsum = 0.5*(a1+a2); *half-sum of assays;
+33          if a1 ne . and a2 ne .; *excluding missing data;
+34          keep hsum diff;
+35         run;
+NOTE: DATA WORK.DIFFHSUM
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      2 at 31:11   2 at 32:12   2 at 32:16
+
+NOTE: There were 16 observations read from the data set WORK.DATAFROMA2ASSAYS.
+NOTE: The data set WORK.DIFFHSUM has 14 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+36
+37         *Step 2. ICC;
+38         *Here, sql proc calculates stats from diffhsum data that are needed for ICC calculation and BA plot;
+39         *and then calculates ICC and limits of agreement;
+40
+41         proc sql noprint;
+42          select
+43          	mean(diff), std(diff), sum(diff*diff), avg(hsum), count(*)*2/(2*count(*)-1)
+44          	into :bias, :std_diff, :sq_diff, :mean_hsum, :Nsfactor
+45          from diffhsum;
+46          select
+47          	1-&Nsfactor*&sq_diff/sum((&mean_hsum-hsum)*(&mean_hsum-hsum)),
+48          	&bias-1.96*&std_diff, &bias+1.96*&std_diff
+49         	into :ICC, :lla, :ula
+50          from diffhsum;
+51         quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+52
+53         *Step 3. BA plot;
+54
+55         title height=20pt italic 'Bland-Altman Plot' color=blue;
+56         proc sgplot data=diffhsum;
+57          scatter x=hsum y=diff / markerattrs=(color=black size=9pt);
+58          refline &lla/ axis=y lineattrs=(color=red pattern=4
+59          thickness=2pt);
+60          refline &bias/ axis=y lineattrs=(color=red thickness=2pt);
+61          refline &ula/ axis=y lineattrs=(color=red pattern=4
+62          thickness=2pt);
+63          refline 0 / axis=y lineattrs=(color=blue thickness=2pt);
+64          yaxis label='DIFFERENCE' valueattrs=(size=15pt style=italic) labelattrs=(size=19pt);
+65          xaxis label='HALFSUM' valueattrs=(size=14pt style=italic) labelattrs=(size=18pt);
+66         run;
+NOTE: PROC SGPLOT data=WORK.DIFFHSUM
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg

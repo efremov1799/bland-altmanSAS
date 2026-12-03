@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_baicc_bland_altman",
+  "source_file": "BAICC.sas",
+  "source_blob_sha": "03dbc55a174a296613545c147b06116d47e7a635",
+  "source_commit": "f1df6d80cecd6074652d9317157fa815b020bc47",
+  "notes": "BAICC.sas unmodified as script.sas; autoexec.sas supplies 16 sample paired rows (two with a missing value) as the datafroma2assays input the script expects."
+}
